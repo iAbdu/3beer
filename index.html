@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>المعاينة المعمارية ثلاثية الأبعاد للمنزل (15م × 15م)</title>
+  <title>المعاينة المعمارية ثلاثية الأبعاد للمنزل (15م × 15م) - السطح ومخطط الشقتين</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -33,27 +33,39 @@
       height: 100%;
       outline: none;
     }
-    .dim-label {
+    .dim-label, .room-label {
       position: absolute;
-      background: rgba(15, 23, 42, 0.9);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      padding: 2px 9px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
       pointer-events: none;
       transform: translate(-50%, -50%);
       white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-      direction: ltr;
       z-index: 10;
     }
-    .cad-panel {
+    .dim-label {
+      background: rgba(15, 23, 42, 0.9);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      direction: ltr;
+    }
+    .room-label {
       background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    }
+    .cad-panel {
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(148, 163, 184, 0.22);
     }
     .btn-cad {
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -68,11 +80,27 @@
       color: #ffffff;
       box-shadow: 0 0 14px rgba(2, 132, 199, 0.45);
     }
-    .btn-mode-finished.active {
+    .btn-plan.active {
+      background-color: #d97706;
+      border-color: #fbbf24;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(217, 119, 6, 0.45);
+    }
+    .btn-finished.active {
       background-color: #059669;
       border-color: #34d399;
       color: #ffffff;
       box-shadow: 0 0 14px rgba(5, 150, 105, 0.45);
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 4px;
     }
   </style>
 </head>
@@ -80,105 +108,152 @@
 
   <div id="canvas-container">
     <div id="labels-container"></div>
+    <div id="room-labels-container"></div>
 
-    <!-- الشريط العلوي للمواصفات المعمارية -->
-    <header class="cad-panel fixed top-3 right-3 left-3 md:left-auto md:w-[400px] rounded-2xl p-3.5 z-20 shadow-2xl">
+    <!-- الشريط العلوي للمواصفات وأنماط العرض الثلاثة -->
+    <header class="cad-panel fixed top-3 right-3 left-3 md:left-auto md:w-[440px] rounded-2xl p-3.5 z-20 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-700/70 pb-2 mb-2.5">
         <div class="flex items-center gap-2">
           <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-          <h1 class="text-sm md:text-base font-bold text-slate-100">المجسم المعماري للمنزل (3D CAD)</h1>
+          <h1 class="text-sm md:text-base font-bold text-slate-100">المجسم المعماري للمنزل (15م × 15م)</h1>
         </div>
-        <span id="stage-badge" class="text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-lg font-bold">
-          عظم / لياسة (الوضع الحالي)
+        <span id="stage-badge" class="text-[10.5px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg font-bold">
+          الوضع الحالي للسطح والأشاير
         </span>
       </div>
 
-      <!-- محول الوضع الرئيسي: الوضع الحالي vs التشطيب النهائي -->
-      <div class="grid grid-cols-2 gap-2 mb-2.5">
-        <button onclick="setBuildingState('current')" id="state-current" class="btn-cad active text-xs py-2 px-2.5 rounded-xl border border-slate-700 bg-slate-800/70 font-bold flex items-center justify-center gap-1.5">
+      <!-- أزرار التبديل بين المراحل الثلاث -->
+      <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+        <button onclick="setBuildingState('current')" id="state-current" class="btn-cad active text-[11px] py-2 px-1.5 rounded-xl border border-slate-700 bg-slate-800/70 font-bold flex flex-col items-center justify-center gap-0.5 leading-tight">
           <span>🏗️</span>
-          <span>الوضع الحالي (لياسة)</span>
+          <span>الوضع الحالي (السطح)</span>
         </button>
-        <button onclick="setBuildingState('finished')" id="state-finished" class="btn-cad btn-mode-finished text-xs py-2 px-2.5 rounded-xl border border-slate-700 bg-slate-800/70 font-bold flex items-center justify-center gap-1.5">
-          <span>✨</span>
-          <span>تصور التشطيب النهائي</span>
+        <button onclick="setBuildingState('apartments')" id="state-apartments" class="btn-cad btn-plan text-[11px] py-2 px-1.5 rounded-xl border border-slate-700 bg-slate-800/70 font-bold flex flex-col items-center justify-center gap-0.5 leading-tight">
+          <span>📐</span>
+          <span>مخطط الشقتين (2D/3D)</span>
+        </button>
+        <button onclick="setBuildingState('finished')" id="state-finished" class="btn-cad btn-finished text-[11px] py-2 px-1.5 rounded-xl border border-slate-700 bg-slate-800/70 font-bold flex flex-col items-center justify-center gap-0.5 leading-tight">
+          <span>🏛️</span>
+          <span>التشطيب (سقف قرميد)</span>
         </button>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+      <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
         <div class="bg-slate-800/75 rounded-xl p-1.5 border border-slate-700/50">
-          <span class="block text-slate-400 text-[10px]">أبعاد المبنى</span>
-          <span class="font-bold text-slate-100" dir="ltr">15m × 15m</span>
+          <span class="block text-slate-400 text-[9.5px]">بيت الدرج</span>
+          <span class="font-bold text-slate-100">ملاصق للمدخل الأمامي</span>
         </div>
         <div class="bg-slate-800/75 rounded-xl p-1.5 border border-slate-700/50">
-          <span class="block text-slate-400 text-[10px]">الأدوار</span>
-          <span class="font-bold text-sky-300">دورين + بيت درج</span>
+          <span class="block text-slate-400 text-[9.5px]">التقسيم المقترح</span>
+          <span class="font-bold text-amber-300">شقتين (≈ 105م²/شقة)</span>
         </div>
         <div class="bg-slate-800/75 rounded-xl p-1.5 border border-slate-700/50">
-          <span class="block text-slate-400 text-[10px]">المساحة</span>
-          <span class="font-bold text-emerald-400" dir="ltr">225 m² / Flr</span>
+          <span class="block text-slate-400 text-[9.5px]">السقف النهائي</span>
+          <span class="font-bold text-sky-300">مانسارد قرميد داكن</span>
         </div>
       </div>
     </header>
 
-    <!-- لوحة زوايا المعاينة وأدوات التحكم -->
-    <aside class="cad-panel fixed bottom-3 right-3 left-3 md:top-3 md:bottom-auto md:right-auto md:left-3 md:w-80 rounded-2xl p-3.5 z-20 shadow-2xl flex flex-col gap-3">
+    <!-- لوحة زوايا المعاينة وأدوات التحكم والملاحظات -->
+    <aside class="cad-panel fixed bottom-3 right-3 left-3 md:top-3 md:bottom-auto md:right-auto md:left-3 md:w-80 rounded-2xl p-3 z-20 shadow-2xl flex flex-col gap-2.5">
       <div>
-        <div class="text-xs font-semibold text-slate-400 mb-1.5 flex items-center justify-between">
-          <span>زوايا الواجهات (Elevations)</span>
-          <span class="text-[10px] text-slate-500">اسحب للتدوير • قرّب بالعجلة</span>
+        <div class="text-[11px] font-semibold text-slate-400 mb-1.5 flex items-center justify-between">
+          <span>زوايا الكاميرا والمعاينة</span>
+          <span class="text-[10px] text-slate-500">اسحب للتدوير • قرّب</span>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-1.5">
-          <button onclick="setCameraView('iso')" id="cam-iso" class="btn-cad active text-xs py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+        <div class="grid grid-cols-3 md:grid-cols-2 gap-1.5">
+          <button onclick="setCameraView('iso')" id="cam-iso" class="btn-cad active text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
             منظور عام (3D)
           </button>
-          <button onclick="setCameraView('south')" id="cam-south" class="btn-cad text-xs py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
-            واجهة بيت الدرج
+          <button onclick="setCameraView('roof')" id="cam-roof" class="btn-cad text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+            السطح والأشاير
           </button>
-          <button onclick="setCameraView('north')" id="cam-north" class="btn-cad text-xs py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+          <button onclick="setCameraView('plan')" id="cam-plan" class="btn-cad text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+            مخطط الشقتين
+          </button>
+          <button onclick="setCameraView('south')" id="cam-south" class="btn-cad text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+            واجهة الدرج
+          </button>
+          <button onclick="setCameraView('north')" id="cam-north" class="btn-cad text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
             واجهة الأعمدة
           </button>
-          <button onclick="setCameraView('east')" id="cam-east" class="btn-cad text-xs py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
-            الواجهة الجانبية 1
-          </button>
-          <button onclick="setCameraView('west')" id="cam-west" class="btn-cad text-xs py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
-            الواجهة الجانبية 2
-          </button>
-          <button onclick="setCameraView('top')" id="cam-top" class="btn-cad text-xs py-2 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
-            مسقط علوي (Plan)
+          <button onclick="setCameraView('west')" id="cam-west" class="btn-cad text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+            الواجهة الجانبية
           </button>
         </div>
       </div>
 
-      <!-- خيارات العرض الهندسي -->
-      <div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-slate-700/70">
-        <button onclick="toggleDimensions()" id="btn-dims" class="btn-cad active text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+      <!-- خيارات العرض + زر فتح سجل ملاحظات الإخوة -->
+      <div class="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-slate-700/70">
+        <button onclick="toggleDimensions()" id="btn-dims" class="btn-cad active text-[10.5px] py-1.5 px-1 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
           📏 الأبعاد
         </button>
-        <button onclick="toggleWireframe()" id="btn-wire" class="btn-cad text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
-          📐 خطوط CAD
+        <button onclick="toggleWireframe()" id="btn-wire" class="btn-cad text-[10.5px] py-1.5 px-1 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+          📐 خطوط
         </button>
-        <button onclick="toggleAutoRotate()" id="btn-rotate" class="btn-cad text-[11px] py-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
+        <button onclick="toggleAutoRotate()" id="btn-rotate" class="btn-cad text-[10.5px] py-1.5 px-1 rounded-xl border border-slate-700 bg-slate-800/60 font-semibold">
           🔄 تدوير
+        </button>
+        <button onclick="toggleNotesDrawer()" id="btn-notes" class="btn-cad text-[10.5px] py-1.5 px-1 rounded-xl border border-emerald-600/60 bg-emerald-900/40 text-emerald-300 font-bold">
+          💬 ملاحظات
         </button>
       </div>
     </aside>
+
+    <!-- نافذة تدوين الملاحظات للإخوة ومشاركتها عبر واتساب -->
+    <section id="notes-drawer" class="cad-panel hidden fixed inset-x-3 bottom-3 md:inset-x-auto md:left-3 md:bottom-3 md:w-96 rounded-2xl p-4 z-30 shadow-2xl border border-emerald-500/40">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-base">📝</span>
+          <h2 class="text-sm font-bold text-slate-100">ملاحظات الإخوة على المخطط والواجهة</h2>
+        </div>
+        <button onclick="toggleNotesDrawer()" class="text-slate-400 hover:text-white text-xs bg-slate-800 px-2 py-1 rounded-lg">إغلاق ✕</button>
+      </div>
+
+      <div class="flex flex-col gap-2 mb-3">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="note-author" type="text" placeholder="اسمك (مثلاً: أخوكم أحمد)" class="bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400" />
+          <select id="note-section" class="bg-slate-800/90 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-400">
+            <option value="مخطط الشقتين">مخطط الشقتين</option>
+            <option value="السقف المائل (القرميد)">السقف المائل (القرميد)</option>
+            <option value="بيت الدرج والمدخل">بيت الدرج والمدخل</option>
+            <option value="السطح وأشاير الأعمدة">السطح وأشاير الأعمدة</option>
+            <option value="الواجهات والشرفات">الواجهات والشرفات</option>
+          </select>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="note-text" type="text" placeholder="اكتب ملاحظتك أو اقتراحك هنا..." class="flex-1 bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400" />
+          <button onclick="addNote()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">إضافة</button>
+        </div>
+      </div>
+
+      <div id="notes-list" class="max-h-36 overflow-y-auto flex flex-col gap-1.5 mb-3 pr-1"></div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-700/70">
+        <span id="copy-toast" class="text-[11px] text-emerald-400 font-bold opacity-0 transition-opacity">تم النسخ للحافظة ✓</span>
+        <button onclick="copyNotesForWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-lg transition">
+          <span>📋</span>
+          <span>نسخ الملاحظات لإرسالها واتساب</span>
+        </button>
+      </div>
+    </section>
   </div>
 
   <script>
     let scene, camera, renderer, controls;
-    let houseGroup, currentOnlyGroup, finishedOnlyGroup, dimensionsGroup, edgesGroup;
-    let buildingState = 'current'; // 'current' | 'finished'
+    let houseGroup, currentOnlyGroup, apartmentsGroup, finishedOnlyGroup, dimensionsGroup, edgesGroup;
+    let buildingState = 'current';
     let isWireframe = false;
     let areDimensionsVisible = true;
     const dimensionLabels = [];
+    const roomLabels = [];
 
-    // المواد الهندسية القابلة للتبديل بين الوضع الحالي والتشطيب النهائي
     let mats = {};
-    const trackedMeshes = []; // لتحديث الخامات عند التبديل
+    const trackedMeshes = [];
+    let familyNotes = JSON.parse(localStorage.getItem('house15_notes') || '[]');
 
     /**
-     * توليد خامة لياسة أسمنتية واقعية أو دهان خارجي محبب بدون روابط صور خارجية
+     * توليد خامة لياسة أسمنتية أو دهان خارجي محبب بدون روابط خارجية
      */
     function createPlasterTexture(hexColor, speckleAlpha, repeat = 4) {
       const canvas = document.createElement('canvas');
@@ -189,7 +264,6 @@
       ctx.fillStyle = hexColor;
       ctx.fillRect(0, 0, 512, 512);
 
-      // حبيبات اللياسة / الرشة الخارجية
       for (let i = 0; i < 14000; i++) {
         const x = Math.random() * 512;
         const y = Math.random() * 512;
@@ -199,14 +273,13 @@
         ctx.fillRect(x, y, s, s);
       }
 
-      // بقع رطوبة / تدرجات لياسة طبيعية خفيفة
-      for (let i = 0; i < 35; i++) {
+      for (let i = 0; i < 30; i++) {
         const x = Math.random() * 512;
         const y = Math.random() * 512;
         const r = Math.random() * 45 + 15;
         const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
-        grad.addColorStop(0, `rgba(60, 55, 48, ${speckleAlpha * 0.45})`);
-        grad.addColorStop(1, 'rgba(60, 55, 48, 0)');
+        grad.addColorStop(0, `rgba(55, 50, 45, ${speckleAlpha * 0.4})`);
+        grad.addColorStop(1, 'rgba(55, 50, 45, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -221,22 +294,61 @@
     }
 
     /**
-     * تهيئة الخامات للوضع الحالي (لياسة أسمنتية) والتشطيب النهائي (دهان بيج دافئ وحجر)
+     * توليد خامة قرميد السقف المائل الكحلي الفحمي الداكن (Mansard Roof Tiles)
      */
+    function createRoofTileTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#1b2432';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const rows = 16;
+      const cols = 12;
+      const rowH = 512 / rows;
+      const colW = 512 / cols;
+
+      for (let r = 0; r < rows; r++) {
+        const offsetX = (r % 2) * (colW / 2);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * colW + offsetX;
+          const y = r * rowH;
+          const shade = 26 + Math.floor(Math.random() * 12);
+          ctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 22})`;
+          ctx.fillRect(x + 1, y + 1, colW - 2, rowH - 3);
+
+          ctx.fillStyle = 'rgba(7, 10, 18, 0.75)';
+          ctx.fillRect(x, y + rowH - 3, colW, 3);
+
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.fillRect(x + 1, y + 1, colW - 2, 2);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 3);
+      return tex;
+    }
+
     function initMaterials() {
       const rawCementTex = createPlasterTexture('#8f8b82', 0.14, 3);
-      const finishedPaintTex = createPlasterTexture('#efe6d5', 0.05, 3);
-      const stoneTrimTex = createPlasterTexture('#d2be9c', 0.07, 2);
+      const finishedPaintTex = createPlasterTexture('#e2ded5', 0.05, 3);
+      const whiteTrimTex = createPlasterTexture('#f8fafc', 0.03, 2);
+      const mansardTileTex = createRoofTileTexture();
 
       mats = {
         wallCurrent: new THREE.MeshStandardMaterial({ map: rawCementTex, roughness: 0.9, metalness: 0.04 }),
         wallFinished: new THREE.MeshStandardMaterial({ map: finishedPaintTex, roughness: 0.72, metalness: 0.02 }),
-
         moldingCurrent: new THREE.MeshStandardMaterial({ color: 0x9c968b, roughness: 0.88 }),
-        moldingFinished: new THREE.MeshStandardMaterial({ map: stoneTrimTex, roughness: 0.65 }),
-
+        moldingFinished: new THREE.MeshStandardMaterial({ map: whiteTrimTex, roughness: 0.55 }),
+        mansardRoof: new THREE.MeshStandardMaterial({ map: mansardTileTex, roughness: 0.55, metalness: 0.25 }),
+        redMetalDoor: new THREE.MeshStandardMaterial({ color: 0x9b2c2c, roughness: 0.55, metalness: 0.45 }),
         darkIron: new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.5, metalness: 0.75 }),
-        rustRebar: new THREE.MeshStandardMaterial({ color: 0x5c3624, roughness: 0.8, metalness: 0.6 }),
+        rustRebar: new THREE.MeshStandardMaterial({ color: 0x6b3e26, roughness: 0.8, metalness: 0.6 }),
         blueWindowGlass: new THREE.MeshStandardMaterial({
           color: 0x1d4ed8,
           emissive: 0x0f296e,
@@ -245,33 +357,36 @@
           metalness: 0.65
         }),
         modernGlass: new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          emissive: 0x0c4a6e,
-          emissiveIntensity: 0.2,
-          roughness: 0.1,
-          metalness: 0.85,
+          color: 0x60a5fa,
+          emissive: 0x1e3a8a,
+          emissiveIntensity: 0.22,
+          roughness: 0.12,
+          metalness: 0.8,
           transparent: true,
-          opacity: 0.82
+          opacity: 0.85
         }),
-        concreteSlab: new THREE.MeshStandardMaterial({ color: 0x7a766e, roughness: 0.92 }),
-        cinderBlock: new THREE.MeshStandardMaterial({ color: 0x86847f, roughness: 0.95 }),
-        whiteTank: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.1 }),
-        redTank: new THREE.MeshStandardMaterial({ color: 0x993b2b, roughness: 0.65, metalness: 0.45 }),
-        steelTank: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45, metalness: 0.7 }),
+        concreteSlab: new THREE.MeshStandardMaterial({ color: 0x827d75, roughness: 0.92 }),
+        cinderBlock: new THREE.MeshStandardMaterial({ color: 0x8a8883, roughness: 0.95 }),
+        partitionWall: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 }),
+        aptRightFloor: new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.24 }),
+        aptLeftFloor: new THREE.MeshStandardMaterial({ color: 0xd97706, transparent: true, opacity: 0.24 }),
+        whiteTank: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 }),
         pvcPipe: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }),
-        acBeige: new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.6 }),
         wireframe: new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.35 }),
         edgeLine: new THREE.LineBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.28 })
       };
     }
 
-    /**
-     * إضافة مجسم متوازي مستطيلات مع تسجيل نوع خامته للتبديل الفوري
-     */
+    function resolveMaterial(role) {
+      if (isWireframe) return mats.wireframe;
+      if (role === 'wall') return buildingState === 'finished' ? mats.wallFinished : mats.wallCurrent;
+      if (role === 'molding') return buildingState === 'finished' ? mats.moldingFinished : mats.moldingCurrent;
+      return mats[role] || mats.wallCurrent;
+    }
+
     function addBox(parent, w, h, d, x, y, z, matRole, addEdge = true) {
       const geo = new THREE.BoxGeometry(w, h, d);
-      const initialMat = resolveMaterial(matRole);
-      const mesh = new THREE.Mesh(geo, initialMat);
+      const mesh = new THREE.Mesh(geo, resolveMaterial(matRole));
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -288,16 +403,6 @@
       return mesh;
     }
 
-    function resolveMaterial(role) {
-      if (isWireframe) return mats.wireframe;
-      if (role === 'wall') return buildingState === 'current' ? mats.wallCurrent : mats.wallFinished;
-      if (role === 'molding') return buildingState === 'current' ? mats.moldingCurrent : mats.moldingFinished;
-      return mats[role] || mats.wallCurrent;
-    }
-
-    /**
-     * إنشاء البرواز المعماري المتدرج المميز للنوافذ في الصور الأربع (Crown Molding + Sill)
-     */
     function addDecorativeWindowFrame(parent, x, y, z, rotY, winW, winH, isGroundFloor) {
       const frameGroup = new THREE.Group();
       frameGroup.position.set(x, y, z);
@@ -305,84 +410,57 @@
       parent.add(frameGroup);
 
       const frameThick = 0.16;
-      const proj = 0.12; // بروز البرواز عن الجدار
+      const proj = 0.12;
 
-      // 1. الإطار الجانبي الأيمن والأيسر
       addBox(frameGroup, frameThick, winH, proj, -winW / 2 - frameThick / 2, 0, proj / 2, 'molding', false);
       addBox(frameGroup, frameThick, winH, proj, winW / 2 + frameThick / 2, 0, proj / 2, 'molding', false);
 
-      // 2. الجلسة السفلية المتدرجة (Stepped Sill)
       addBox(frameGroup, winW + 0.56, 0.14, proj + 0.08, 0, -winH / 2 - 0.07, (proj + 0.08) / 2, 'molding', false);
       addBox(frameGroup, winW + 0.34, 0.12, proj + 0.03, 0, -winH / 2 - 0.19, (proj + 0.03) / 2, 'molding', false);
 
-      // 3. التاج العلوي المتدرج المقوس/المكسور (Stepped Crown Cornice كما في الصور)
       const topY = winH / 2;
       addBox(frameGroup, winW + 0.42, 0.12, proj + 0.05, 0, topY + 0.06, (proj + 0.05) / 2, 'molding', false);
       addBox(frameGroup, winW + 0.64, 0.12, proj + 0.10, 0, topY + 0.18, (proj + 0.10) / 2, 'molding', false);
-      // التاج الأوسط المرتفع
       addBox(frameGroup, winW * 0.55, 0.14, proj + 0.12, 0, topY + 0.30, (proj + 0.12) / 2, 'molding', false);
 
-      // 4. محتوى النافذة:
       if (isGroundFloor) {
-        // الدور الأرضي: زجاج أزرق عاكس + شبك حماية حديدي أسود
         addBox(frameGroup, winW, winH, 0.05, 0, 0, -0.08, 'blueWindowGlass', false);
-        // قضبان الحماية الأفقية والعمودية
-        const vBars = 4;
-        for (let i = 1; i <= vBars; i++) {
-          const bx = -winW / 2 + (winW / (vBars + 1)) * i;
+        for (let i = 1; i <= 4; i++) {
+          const bx = -winW / 2 + (winW / 5) * i;
           addBox(frameGroup, 0.025, winH, 0.03, bx, 0, -0.02, 'darkIron', false);
         }
-        const hBars = 4;
-        for (let j = 1; j <= hBars; j++) {
-          const by = -winH / 2 + (winH / (hBars + 1)) * j;
+        for (let j = 1; j <= 4; j++) {
+          const by = -winH / 2 + (winH / 5) * j;
           addBox(frameGroup, winW, 0.025, 0.03, 0, by, -0.02, 'darkIron', false);
         }
       } else {
-        // الدور الأول: في الوضع الحالي يكون مفتوحاً تماماً، وفي التشطيب النهائي يركب له زجاج وألمنيوم
         const finishedGlass = addBox(frameGroup, winW, winH, 0.06, 0, 0, -0.08, 'modernGlass', false);
         finishedGlass.userData.finishedOnly = true;
         finishedGlass.visible = (buildingState === 'finished');
       }
     }
 
-    /**
-     * إضافة قفص مكيف شباك حديدي بارز كما في الصور الجانبية
-     */
-    function addAcCage(parent, x, y, z, rotY, hasUnit = false) {
+    function addAcCage(parent, x, y, z, rotY) {
       const cage = new THREE.Group();
       cage.position.set(x, y, z);
       cage.rotation.y = rotY;
       parent.add(cage);
 
-      const cw = 0.78, ch = 0.56, cd = 0.45;
-      // أضلاع القفص الحديدي
-      const t = 0.025;
-      // زوايا القفص
+      const cw = 0.78, ch = 0.56, cd = 0.45, t = 0.025;
       addBox(cage, cw, t, t, 0, ch / 2, cd, 'darkIron', false);
       addBox(cage, cw, t, t, 0, -ch / 2, cd, 'darkIron', false);
       addBox(cage, t, ch, t, -cw / 2, 0, cd, 'darkIron', false);
       addBox(cage, t, ch, t, cw / 2, 0, cd, 'darkIron', false);
-      // قضبان جانبية
       addBox(cage, t, t, cd, -cw / 2, ch / 2, cd / 2, 'darkIron', false);
       addBox(cage, t, t, cd, cw / 2, ch / 2, cd / 2, 'darkIron', false);
       addBox(cage, t, t, cd, -cw / 2, -ch / 2, cd / 2, 'darkIron', false);
       addBox(cage, t, t, cd, cw / 2, -ch / 2, cd / 2, 'darkIron', false);
-      // قضبان شبك أمامية
       for (let i = -2; i <= 2; i++) {
         addBox(cage, t * 0.8, ch, t * 0.8, i * 0.14, 0, cd, 'darkIron', false);
       }
-
-      if (hasUnit) {
-        addBox(cage, cw - 0.08, ch - 0.08, cd - 0.05, 0, 0, cd / 2, 'acBeige', false);
-      }
     }
 
-    /**
-     * بناء جدار كامل مع تفريغ فتحات النوافذ والأبواب بدقة هندسية
-     */
     function buildWallWithOpenings(parent, wallLen, wallH, wallThick, openings, isZAxis, fixedCoord, baseY, matRole = 'wall') {
-      // تقسيم الجدار إلى شرائح رأسية بناءً على إحداثيات الفتحات
-      // كل فتحة: { pos (مركز الفتحة من -wallLen/2 إلى +wallLen/2), w, yBottom, h }
       const sorted = [...openings].sort((a, b) => a.pos - b.pos);
       let cursor = -wallLen / 2;
 
@@ -402,340 +480,376 @@
       for (const op of sorted) {
         const opLeft = op.pos - op.w / 2;
         const opRight = op.pos + op.w / 2;
-
-        // الجدار المصمت قبل الفتحة
         placeSegment(cursor, opLeft, baseY, baseY + wallH);
-
-        // الجدار تحت الفتحة (الجلسة)
         placeSegment(opLeft, opRight, baseY, op.yBottom);
-
-        // الجدار فوق الفتحة (العتب)
         placeSegment(opLeft, opRight, op.yBottom + op.h, baseY + wallH);
-
         cursor = opRight;
       }
-
-      // الجدار المصمت بعد آخر فتحة
       placeSegment(cursor, wallLen / 2, baseY, baseY + wallH);
     }
 
     /**
-     * بناء كامل مجسم المنزل (15م × 15م) بكل واجهاته الأربع وتفاصيله
+     * بناء المجسم الكامل: بيت الدرج ملاصق لواجهة الدرج الأمامية + السطح المفتوح + الشقتين + السقف المائل
      */
     function buildHouse() {
       houseGroup = new THREE.Group();
       currentOnlyGroup = new THREE.Group();
+      apartmentsGroup = new THREE.Group();
       finishedOnlyGroup = new THREE.Group();
       edgesGroup = new THREE.Group();
 
       scene.add(houseGroup);
       houseGroup.add(currentOnlyGroup);
+      houseGroup.add(apartmentsGroup);
       houseGroup.add(finishedOnlyGroup);
       houseGroup.add(edgesGroup);
 
       const W = 15.0;
       const halfW = 7.5;
       const wallT = 0.30;
-      const plinthH = 0.45; // منسوب الدكة/القاعدة الأرضية
-      const gfH = 3.30;     // ارتفاع الدور الأرضي (من 0.45 إلى 3.75)
-      const ffH = 3.25;     // ارتفاع الدور الأول (من 3.75 إلى 7.00)
-      const totalWallTop = plinthH + gfH + ffH; // 7.00m
+      const plinthH = 0.45;
+      const gfH = 3.30;
+      const ffH = 3.25;
+      const slabY = plinthH + gfH; // 3.75m (أرضية السطح الحالي / الدور الأول)
+      const totalWallTop = slabY + ffH; // 7.00m
 
-      // 1. قاعدة المبنى الأرضية (Plinth 15m × 15m)
+      // 1. القاعدة الأرضية وبلاطة السطح الحالي (منسوب 3.75م)
       addBox(houseGroup, W, plinthH, W, 0, plinthH / 2, 0, 'concreteSlab');
+      addBox(houseGroup, W - 0.04, 0.25, W - 0.04, 0, slabY, 0, 'concreteSlab');
 
-      // 2. سقف الدور الأرضي (بلاطة فاصلة بين الدورين عند منسوب 3.75م)
-      addBox(houseGroup, W - 0.04, 0.25, W - 0.04, 0, plinthH + gfH, 0, 'wall');
+      // كورنيش أفقي فاصل بين الدورين (في وضع التشطيب النهائي)
+      addBox(finishedOnlyGroup, W + 0.36, 0.24, W + 0.36, 0, slabY, 0, 'molding');
 
       // =========================================================================
-      // الواجهة 1: واجهة بيت الدرج (الواجهة الأمامية الجنوبية +Z) - الصورة 1
+      // الواجهة الأمامية (+Z): بيت الدرج ملاصق للمدخل الأمامي مباشرة (Z = +7.5m)
       // =========================================================================
       const southZ = halfW - wallT / 2;
       const southOpenings = [
-        // نافذتا الدور الأرضي يمين ويسار برج الدرج
-        { pos: -4.4, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 },
-        { pos:  4.4, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 },
-        // نافذتا الدور الأول المفتوحتان يمين ويسار برج الدرج
-        { pos: -4.4, w: 1.35, yBottom: plinthH + gfH + 0.95, h: 1.55 },
-        { pos:  4.4, w: 1.35, yBottom: plinthH + gfH + 0.95, h: 1.55 }
+        { pos: -4.6, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 },
+        { pos:  4.6, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 },
+        { pos: -4.6, w: 1.35, yBottom: slabY + 0.95, h: 1.55 },
+        { pos:  4.6, w: 1.35, yBottom: slabY + 0.95, h: 1.55 }
       ];
       buildWallWithOpenings(houseGroup, W, gfH + ffH, wallT, southOpenings, false, southZ, plinthH);
 
-      // براويز نوافذ واجهة بيت الدرج
-      addDecorativeWindowFrame(houseGroup, -4.4, plinthH + 0.95 + 0.775, halfW, 0, 1.35, 1.55, true);
-      addDecorativeWindowFrame(houseGroup,  4.4, plinthH + 0.95 + 0.775, halfW, 0, 1.35, 1.55, true);
-      addDecorativeWindowFrame(houseGroup, -4.4, plinthH + gfH + 0.95 + 0.775, halfW, 0, 1.35, 1.55, false);
-      addDecorativeWindowFrame(houseGroup,  4.4, plinthH + gfH + 0.95 + 0.775, halfW, 0, 1.35, 1.55, false);
+      addDecorativeWindowFrame(houseGroup, -4.6, plinthH + 0.95 + 0.775, halfW, 0, 1.35, 1.55, true);
+      addDecorativeWindowFrame(houseGroup,  4.6, plinthH + 0.95 + 0.775, halfW, 0, 1.35, 1.55, true);
+      addDecorativeWindowFrame(houseGroup, -4.6, slabY + 0.95 + 0.775, halfW, 0, 1.35, 1.55, false);
+      addDecorativeWindowFrame(houseGroup,  4.6, slabY + 0.95 + 0.775, halfW, 0, 1.35, 1.55, false);
 
-      // برج بيت الدرج الأوسط البارز (يرتفع حتى 7.75م ويبزر 0.45م للأمام)
+      // برج بيت الدرج البارز قليلاً للخارج في منتصف الواجهة الأمامية
       const towerW = 3.2;
       const towerProj = 0.45;
       const towerTop = 7.75;
       const towerZ = halfW + towerProj / 2;
 
-      // بناء واجهة برج الدرج مع فتحة المدخل الأرضي المقوس والنافذتين الطوليتين العلويتين
       const towerOpenings = [
-        // المدخل الرئيسي المقوس
         { pos: 0, w: 2.1, yBottom: plinthH, h: 2.25 },
-        // نافذتان طوليتان ضيقتان فوق المدخل (بزجاج أزرق كما في الصورة 1)
-        { pos: -0.45, w: 0.42, yBottom: plinthH + gfH + 0.7, h: 1.65 },
-        { pos:  0.45, w: 0.42, yBottom: plinthH + gfH + 0.7, h: 1.65 }
+        { pos: -0.45, w: 0.42, yBottom: slabY + 0.7, h: 1.65 },
+        { pos:  0.45, w: 0.42, yBottom: slabY + 0.7, h: 1.65 }
       ];
-      // الواجهة الأمامية لبرج الدرج
       buildWallWithOpenings(houseGroup, towerW, towerTop - plinthH, 0.25, towerOpenings, false, halfW + towerProj - 0.125, plinthH);
-      // جانبا برج الدرج الأيمن والأيسر
       addBox(houseGroup, 0.25, towerTop - plinthH, towerProj, -towerW / 2 + 0.125, (towerTop + plinthH) / 2, towerZ, 'wall');
       addBox(houseGroup, 0.25, towerTop - plinthH, towerProj,  towerW / 2 - 0.125, (towerTop + plinthH) / 2, towerZ, 'wall');
-      // سقف برج بيت الدرج
       addBox(houseGroup, towerW + 0.16, 0.22, towerProj + 0.16, 0, towerTop, towerZ, 'molding');
 
-      // الباب الحديدي المزدوج المزخرف للمدخل الرئيسي + القوس + درجتين
+      // المدخل الرئيسي المقوس والدرجتين والنافذتين الطوليتين
       addBox(houseGroup, 2.05, 2.20, 0.08, 0, plinthH + 1.10, halfW + 0.15, 'darkIron');
-      // زخارف ذهبية/حديدية على الباب
-      addBox(houseGroup, 0.06, 2.20, 0.10, 0, plinthH + 1.10, halfW + 0.16, 'molding', false);
-      // إطار/تاج فوق المدخل
       addBox(houseGroup, 2.55, 0.22, 0.55, 0, plinthH + 2.32, halfW + 0.28, 'molding');
-      // درجتا المدخل الأمامي
       addBox(houseGroup, 2.7, 0.22, 0.75, 0, 0.11, halfW + 0.55, 'concreteSlab');
       addBox(houseGroup, 2.5, 0.23, 0.42, 0, 0.33, halfW + 0.38, 'concreteSlab');
+      addBox(houseGroup, 0.42, 1.65, 0.05, -0.45, slabY + 0.7 + 0.825, halfW + towerProj - 0.15, 'blueWindowGlass', false);
+      addBox(houseGroup, 0.42, 1.65, 0.05,  0.45, slabY + 0.7 + 0.825, halfW + towerProj - 0.15, 'blueWindowGlass', false);
 
-      // زجاج أزرق للنافذتين الطوليتين في برج الدرج
-      addBox(houseGroup, 0.42, 1.65, 0.05, -0.45, plinthH + gfH + 0.7 + 0.825, halfW + towerProj - 0.15, 'blueWindowGlass', false);
-      addBox(houseGroup, 0.42, 1.65, 0.05,  0.45, plinthH + gfH + 0.7 + 0.825, halfW + towerProj - 0.15, 'blueWindowGlass', false);
+      // غرفة مخرج بيت الدرج على السطح (ملاصقة مباشرة لواجهة الدرج الأمامية Z = 4.7 إلى Z = 7.5)
+      const stairBoxW = 3.2;
+      const stairBoxD = 2.8;
+      const stairBoxCenterZ = halfW - stairBoxD / 2; // 6.1m (ملاصقة لواجهة الدرج الأمامية)
+      const stairHeadH = 2.65;
+
+      // الجداران الجانبيان لبئر الدرج
+      addBox(currentOnlyGroup, 0.25, stairHeadH, stairBoxD, -stairBoxW / 2 + 0.125, slabY + 0.12 + stairHeadH / 2, stairBoxCenterZ, 'cinderBlock');
+      addBox(currentOnlyGroup, 0.25, stairHeadH, stairBoxD,  stairBoxW / 2 - 0.125, slabY + 0.12 + stairHeadH / 2, stairBoxCenterZ, 'cinderBlock');
+      // الجدار الخلفي لبئر الدرج المواجه لداخل السطح المفتوح (عند Z = 4.7)
+      addBox(currentOnlyGroup, stairBoxW, stairHeadH, 0.25, 0, slabY + 0.12 + stairHeadH / 2, halfW - stairBoxD + 0.125, 'cinderBlock');
+      // سقف غرفة مخرج الدرج الخرساني
+      addBox(currentOnlyGroup, stairBoxW + 0.1, 0.20, stairBoxD + towerProj, 0, slabY + 0.12 + stairHeadH + 0.10, stairBoxCenterZ + towerProj / 2, 'concreteSlab');
+
+      // البابان الحديديان الأحمران المتجاوران على غرفة مخرج الدرج الملاصقة للواجهة الأمامية:
+      // 1) باب أحمر يفتح مباشرة على أرضية السطح المفتوحة (في الجدار الخلفي لغرفة الدرج Z = 4.68)
+      addBox(currentOnlyGroup, 1.05, 1.98, 0.08, -0.55, slabY + 0.12 + 0.99, halfW - stairBoxD - 0.02, 'redMetalDoor');
+      // 2) باب أحمر مجاور على الجدار الجانبي الأيمن لغرفة الدرج (X = +1.62)
+      addBox(currentOnlyGroup, 0.08, 1.98, 1.05, stairBoxW / 2 + 0.02, slabY + 0.12 + 0.99, stairBoxCenterZ - 0.45, 'redMetalDoor');
+
+      // خزان المياه الأبيض فوق سقف غرفة بيت الدرج الأمامية
+      const roofTank = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 1.15, 24), mats.whiteTank);
+      roofTank.position.set(-0.45, slabY + 0.12 + stairHeadH + 0.20 + 0.58, stairBoxCenterZ + 0.1);
+      currentOnlyGroup.add(roofTank);
+
+      // عمود وطبق الاتصالات فوق زاوية غرفة بيت الدرج الأمامية
+      const dishPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.95, 10), mats.darkIron);
+      dishPole.position.set(stairBoxW / 2 - 0.15, slabY + 0.12 + stairHeadH + 0.20 + 0.75, halfW - stairBoxD + 0.15);
+      currentOnlyGroup.add(dishPole);
+
+      const dishGeo = new THREE.SphereGeometry(0.32, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2.4);
+      const dish = new THREE.Mesh(dishGeo, mats.whiteTank);
+      dish.rotation.x = -Math.PI / 2.2;
+      dish.position.set(stairBoxW / 2 - 0.15, slabY + 0.12 + stairHeadH + 0.20 + 1.35, halfW - stairBoxD + 0.02);
+      currentOnlyGroup.add(dish);
+
+      // درجات السلم الصاعدة داخل بيت الدرج الأمامي (تظهر في وضع مخطط الشقتين)
+      for (let st = 0; st < 12; st++) {
+        addBox(apartmentsGroup, 1.35, 0.18, 0.26, -0.8, slabY + 0.2 + st * 0.24, 7.1 - st * 0.21, 'concreteSlab', false);
+        addBox(apartmentsGroup, 1.35, 0.18, 0.26,  0.8, slabY + 0.2 + (11 - st) * 0.24, 7.1 - st * 0.21, 'concreteSlab', false);
+      }
 
       // =========================================================================
-      // الواجهة 2: واجهة الأعمدة (الواجهة المقابلة الشمالية -Z) - الصورة 3
+      // الواجهة الشمالية (-Z): واجهة الأعمدة الأسطوانية
       // =========================================================================
       const northZ = -halfW + wallT / 2;
-      // توزيع الفتحات (من اليمين لليسار في المشهد -X إلى +X):
-      // في الصورة 3: يسار المدخل عمودان من النوافذ (2 أرضي + 2 أول)، المدخل يمين المنتصف، ويمين المدخل عمود نوافذ (1 أرضي + 1 أول)
-      // عند النظر للواجهة الشمالية من الخارج (-Z)، اليسار هو +X واليمين هو -X
       const northOpenings = [
-        // عمودا النوافذ يسار المدخل (+X)
         { pos:  5.2, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 },
         { pos:  1.4, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 },
-        { pos:  5.2, w: 1.35, yBottom: plinthH + gfH + 0.95, h: 1.55 },
-        { pos:  1.4, w: 1.35, yBottom: plinthH + gfH + 0.95, h: 1.55 },
-        // باب المدخل في رواق الأعمدة (عند X = -1.7)
+        { pos:  5.2, w: 1.35, yBottom: slabY + 0.95, h: 1.55 },
+        { pos:  1.4, w: 1.35, yBottom: slabY + 0.95, h: 1.55 },
         { pos: -1.7, w: 1.25, yBottom: plinthH, h: 2.30 },
-        // النافذة المربعة الصغيرة فوق مظلة الأعمدة
-        { pos: -1.7, w: 0.75, yBottom: plinthH + gfH + 1.15, h: 0.75 },
-        // عمود النوافذ يمين المدخل (-X)
+        { pos: -1.7, w: 0.75, yBottom: slabY + 1.15, h: 0.75 },
         { pos: -5.0, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 },
-        { pos: -5.0, w: 1.35, yBottom: plinthH + gfH + 0.95, h: 1.55 }
+        { pos: -5.0, w: 1.35, yBottom: slabY + 0.95, h: 1.55 }
       ];
       buildWallWithOpenings(houseGroup, W, gfH + ffH, wallT, northOpenings, false, northZ, plinthH);
 
-      // براويز نوافذ واجهة الأعمدة
       [5.2, 1.4, -5.0].forEach(nx => {
         addDecorativeWindowFrame(houseGroup, nx, plinthH + 0.95 + 0.775, -halfW, Math.PI, 1.35, 1.55, true);
-        addDecorativeWindowFrame(houseGroup, nx, plinthH + gfH + 0.95 + 0.775, -halfW, Math.PI, 1.35, 1.55, false);
+        addDecorativeWindowFrame(houseGroup, nx, slabY + 0.95 + 0.775, -halfW, Math.PI, 1.35, 1.55, false);
       });
 
-      // باب المدخل الحديدي في رواق الأعمدة
       addBox(houseGroup, 1.22, 2.28, 0.08, -1.7, plinthH + 1.14, -halfW + 0.12, 'darkIron');
-      // النافذة الصغيرة فوق المظلة
-      addBox(houseGroup, 0.75, 0.75, 0.05, -1.7, plinthH + gfH + 1.15 + 0.375, -halfW + 0.12, 'blueWindowGlass', false);
+      addBox(houseGroup, 0.75, 0.75, 0.05, -1.7, slabY + 1.15 + 0.375, -halfW + 0.12, 'blueWindowGlass', false);
 
-      // برج/بروز رواق الأعمدة العلوي + العمودان الأسطوانيان + 4 درجات عريضة
-      const porticoX = -1.7;
-      const porticoW = 2.65;
-      const porticoDepth = 1.15;
-      const porticoZ = -halfW - porticoDepth / 2;
-
-      // العمودان الدائريان الخرسانيان (Cylindrical Columns)
+      // رواق الأعمدة الأسطوانية
+      const porticoX = -1.7, porticoW = 2.65, porticoDepth = 1.15;
       const colGeo = new THREE.CylinderGeometry(0.22, 0.24, gfH, 24);
       [-1.02, 1.02].forEach(dx => {
         const col = new THREE.Mesh(colGeo, resolveMaterial('wall'));
         col.position.set(porticoX + dx, plinthH + gfH / 2, -halfW - porticoDepth + 0.25);
         col.castShadow = true;
-        col.receiveShadow = true;
         col.userData.matRole = 'wall';
         houseGroup.add(col);
         trackedMeshes.push(col);
       });
-
-      // مظلة/بلاطة فوق العمودين مع كورنيش بارز
-      addBox(houseGroup, porticoW + 0.25, 0.26, porticoDepth + 0.2, porticoX, plinthH + gfH, porticoZ, 'molding');
-
-      // الكتلة العلوية فوق المظلة (ترتفع قليلاً مثل بيت الدرج كما في الصورة 3)
-      const northTowerTop = 7.45;
-      addBox(houseGroup, porticoW, northTowerTop - (plinthH + gfH), 0.25, porticoX, (northTowerTop + plinthH + gfH) / 2, -halfW - 0.12, 'wall');
-      addBox(houseGroup, porticoW + 0.15, 0.18, 0.35, porticoX, northTowerTop, -halfW - 0.12, 'molding');
-
-      // 4 درجات خرسانية عريضة أمام رواق الأعمدة
+      addBox(houseGroup, porticoW + 0.25, 0.26, porticoDepth + 0.2, porticoX, slabY, -halfW - porticoDepth / 2, 'molding');
       for (let s = 0; s < 4; s++) {
         const stepH = (plinthH / 4) * (s + 1);
         const stepDepth = 1.65 - s * 0.32;
         addBox(houseGroup, porticoW + 0.5, plinthH / 4, stepDepth, porticoX, stepH - (plinthH / 8), -halfW - porticoDepth + 0.2 - stepDepth / 2 + 0.2, 'concreteSlab');
       }
 
-      // مكيف شباك بارز على الجدار في واجهة الأعمدة (كما في الصورة 3)
-      const acNorth = addBox(currentOnlyGroup, 0.72, 0.52, 0.55, 3.3, plinthH + 1.85, -halfW - 0.25, 'acBeige');
-      addAcCage(currentOnlyGroup, 3.3, plinthH + gfH + 1.85, -halfW, Math.PI, false);
-
       // =========================================================================
-      // الواجهة 3: الواجهة الجانبية الشرقية (+X) - الصورة 2 (3 أعمدة نوافذ + ماسورة صرف)
+      // الواجهتان الجانبيتان (+X و -X)
       // =========================================================================
-      const eastX = halfW - wallT / 2;
-      const eastBayZ = [-4.6, 0.0, 4.6];
-      const eastOpenings = [];
-      eastBayZ.forEach(bz => {
-        eastOpenings.push({ pos: bz, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 });
-        eastOpenings.push({ pos: bz, w: 1.35, yBottom: plinthH + gfH + 0.95, h: 1.55 });
+      const sideBayZ = [-4.6, 0.0, 4.6];
+      const sideOpenings = [];
+      sideBayZ.forEach(bz => {
+        sideOpenings.push({ pos: bz, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 });
+        sideOpenings.push({ pos: bz, w: 1.35, yBottom: slabY + 0.95, h: 1.55 });
       });
-      buildWallWithOpenings(houseGroup, W, gfH + ffH, wallT, eastOpenings, true, eastX, plinthH);
 
-      eastBayZ.forEach(bz => {
+      buildWallWithOpenings(houseGroup, W, gfH + ffH, wallT, sideOpenings, true, halfW - wallT / 2, plinthH);
+      buildWallWithOpenings(houseGroup, W, gfH + ffH, wallT, sideOpenings, true, -halfW + wallT / 2, plinthH);
+
+      sideBayZ.forEach(bz => {
         addDecorativeWindowFrame(houseGroup, halfW, plinthH + 0.95 + 0.775, bz, Math.PI / 2, 1.35, 1.55, true);
-        addDecorativeWindowFrame(houseGroup, halfW, plinthH + gfH + 0.95 + 0.775, bz, Math.PI / 2, 1.35, 1.55, false);
+        addDecorativeWindowFrame(houseGroup, halfW, slabY + 0.95 + 0.775, bz, Math.PI / 2, 1.35, 1.55, false);
+        addDecorativeWindowFrame(houseGroup, -halfW, plinthH + 0.95 + 0.775, bz, -Math.PI / 2, 1.35, 1.55, true);
+        addDecorativeWindowFrame(houseGroup, -halfW, slabY + 0.95 + 0.775, bz, -Math.PI / 2, 1.35, 1.55, false);
       });
 
-      // أقفاص المكيفات وماسورة الصرف البيضاء الرأسية (الوضع الحالي فقط - الصورة 2)
-      addAcCage(currentOnlyGroup, halfW, plinthH + 1.9, -6.2, Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, halfW, plinthH + 1.9,  1.6, Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, halfW, plinthH + 1.9,  6.2, Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, halfW, plinthH + gfH + 1.9, -6.2, Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, halfW, plinthH + gfH + 1.9,  1.6, Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, halfW, plinthH + gfH + 1.9,  6.2, Math.PI / 2, false);
+      [-6.2, 1.6, 6.2].forEach(az => {
+        addAcCage(currentOnlyGroup, halfW, plinthH + 1.9, az, Math.PI / 2);
+        addAcCage(currentOnlyGroup, halfW, slabY + 1.9, az, Math.PI / 2);
+        addAcCage(currentOnlyGroup, -halfW, plinthH + 1.9, az, -Math.PI / 2);
+        addAcCage(currentOnlyGroup, -halfW, slabY + 1.9, az, -Math.PI / 2);
+      });
 
-      // ماسورة الصرف الرأسية PVC البيضاء
-      const pipeGeo = new THREE.CylinderGeometry(0.08, 0.08, gfH + ffH - 0.3, 16);
-      const pipe = new THREE.Mesh(pipeGeo, mats.pvcPipe);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, gfH + ffH - 0.3, 16), mats.pvcPipe);
       pipe.position.set(halfW + 0.1, plinthH + (gfH + ffH) / 2 - 0.15, -2.3);
-      pipe.castShadow = true;
       currentOnlyGroup.add(pipe);
 
-      // =========================================================================
-      // الواجهة 4: الواجهة الجانبية الغربية (-X) - الصورة 4 (خزان المياه على قاعدة بلك + خزانات أرضية)
-      // =========================================================================
-      const westX = -halfW + wallT / 2;
-      const westBayZ = [-4.6, 0.0, 4.6];
-      const westOpenings = [];
-      westBayZ.forEach(bz => {
-        westOpenings.push({ pos: bz, w: 1.35, yBottom: plinthH + 0.95, h: 1.55 });
-        westOpenings.push({ pos: bz, w: 1.35, yBottom: plinthH + gfH + 0.95, h: 1.55 });
-      });
-      buildWallWithOpenings(houseGroup, W, gfH + ffH, wallT, westOpenings, true, westX, plinthH);
-
-      westBayZ.forEach(bz => {
-        addDecorativeWindowFrame(houseGroup, -halfW, plinthH + 0.95 + 0.775, bz, -Math.PI / 2, 1.35, 1.55, true);
-        addDecorativeWindowFrame(houseGroup, -halfW, plinthH + gfH + 0.95 + 0.775, bz, -Math.PI / 2, 1.35, 1.55, false);
-      });
-
-      // أقفاص مكيفات على الواجهة الغربية
-      addAcCage(currentOnlyGroup, -halfW, plinthH + 1.9, -6.2, -Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, -halfW, plinthH + 1.9,  1.6, -Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, -halfW, plinthH + 1.9,  6.2, -Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, -halfW, plinthH + gfH + 1.9, -6.2, -Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, -halfW, plinthH + gfH + 1.9,  1.6, -Math.PI / 2, false);
-      addAcCage(currentOnlyGroup, -halfW, plinthH + gfH + 1.9,  6.2, -Math.PI / 2, false);
-
-      // خزان المياه الأبيض الأسطواني على قاعدة بلك مرتفعة في منتصف الواجهة (الصورة 4)
-      const pedW = 1.45, pedH = 2.45, pedD = 1.35;
-      addBox(currentOnlyGroup, pedD, pedH, pedW, -halfW - pedD / 2 - 0.05, pedH / 2, 0.85, 'cinderBlock');
-
-      const whiteTankGeo = new THREE.CylinderGeometry(0.62, 0.62, 1.45, 24);
-      const whiteTank = new THREE.Mesh(whiteTankGeo, mats.whiteTank);
+      addBox(currentOnlyGroup, 1.35, 2.45, 1.45, -halfW - 0.72, 1.225, 0.85, 'cinderBlock');
+      const whiteTank = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.45, 24), mats.whiteTank);
       whiteTank.rotation.z = Math.PI / 2;
-      whiteTank.position.set(-halfW - pedD / 2 - 0.05, pedH + 0.58, 0.85);
-      whiteTank.castShadow = true;
+      whiteTank.position.set(-halfW - 0.72, 2.45 + 0.58, 0.85);
       currentOnlyGroup.add(whiteTank);
 
-      // وحدة تكييف سبليت خارجية بجانب الخزان
-      addBox(currentOnlyGroup, 0.35, 0.58, 0.82, -halfW - 0.18, plinthH + 2.25, -0.25, 'whiteTank');
-
-      // الخزانات الأسطوانية الحديدية (الأحمر والفضي) الملقاة على الأرض بجانب الواجهة (الصورة 4)
-      const groundTankGeo = new THREE.CylinderGeometry(0.68, 0.68, 4.4, 24);
-      const redTank = new THREE.Mesh(groundTankGeo, mats.redTank);
-      redTank.rotation.x = Math.PI / 2;
-      redTank.position.set(-halfW - 1.15, 0.68, 3.6);
-      redTank.castShadow = true;
-      currentOnlyGroup.add(redTank);
-
-      const silverTank = new THREE.Mesh(groundTankGeo, mats.steelTank);
-      silverTank.rotation.x = Math.PI / 2;
-      silverTank.position.set(-halfW - 2.35, 0.68, 2.8);
-      silverTank.castShadow = true;
-      currentOnlyGroup.add(silverTank);
-
       // =========================================================================
-      // التقسيم الداخلي للدور الأول (يُرى من الأعلى أو عبر النوافذ المفتوحة)
+      // 1. السطح المفتوح بالكامل في المنتصف + شبكة أشاير الأعمدة الداخلية والمحيطية
       // =========================================================================
-      // جدران داخلية للدور الأول تشكل بيت الدرج والغرف والفناء/المنور الداخلي
-      const innerWallY = plinthH + gfH + ffH / 2;
-      // جدار ممر بيت الدرج الداخلي
-      addBox(houseGroup, 0.25, ffH, 5.2, -1.75, innerWallY, 4.8, 'wall');
-      addBox(houseGroup, 0.25, ffH, 5.2,  1.75, innerWallY, 4.8, 'wall');
-      // قواطع الغرف الجانبية
-      addBox(houseGroup, 5.5, ffH, 0.25, -4.6, innerWallY, 0.0, 'wall');
-      addBox(houseGroup, 5.5, ffH, 0.25,  4.6, innerWallY, 0.0, 'wall');
-      addBox(houseGroup, 5.5, ffH, 0.25, -4.6, innerWallY, -3.5, 'wall');
-      addBox(houseGroup, 5.5, ffH, 0.25,  4.6, innerWallY, -3.5, 'wall');
+      const interiorColumnCoords = [
+        [-2.6,  2.5], [ 2.6,  2.5],
+        [-2.6, -0.5], [ 2.6, -0.5],
+        [-2.6, -3.8], [ 2.6, -3.8],
+        [-5.2, -0.5], [ 5.2, -0.5]
+      ];
+      const rebarGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.85, 6);
+      const rebarOffsets = [[-0.09, -0.09], [0, -0.09], [0.09, -0.09], [-0.09, 0.09], [0, 0.09], [0.09, 0.09]];
 
-      // =========================================================================
-      // تفاصيل الوضع الحالي فقط: أشاير حديد التسليح البارزة أعلى الأعمدة (Rebar Dowels)
-      // =========================================================================
-      const colPositions = [
+      interiorColumnCoords.forEach(([ix, iz]) => {
+        rebarOffsets.forEach(([ox, oz]) => {
+          const bar = new THREE.Mesh(rebarGeo, mats.rustRebar);
+          bar.position.set(ix + ox, slabY + 0.52, iz + oz);
+          currentOnlyGroup.add(bar);
+        });
+      });
+
+      // أشاير أعلى غرفة مخرج بيت الدرج الملاصقة للواجهة الأمامية
+      const stairRoofRebarCoords = [
+        [-1.45, halfW - 0.15], [1.45, halfW - 0.15],
+        [-1.45, halfW - stairBoxD + 0.15], [1.45, halfW - stairBoxD + 0.15]
+      ];
+      stairRoofRebarCoords.forEach(([sx, sz]) => {
+        rebarOffsets.forEach(([ox, oz]) => {
+          const bar = new THREE.Mesh(rebarGeo, mats.rustRebar);
+          bar.position.set(sx + ox, slabY + 0.12 + stairHeadH + 0.55, sz + oz);
+          currentOnlyGroup.add(bar);
+        });
+      });
+
+      // أشاير الأعمدة المحيطية فوق الجدران الخارجية
+      const perimeterColumnCoords = [
         [-7.32,  7.32], [-2.5,  7.32], [2.5,  7.32], [7.32,  7.32],
         [-7.32,  2.5],  [7.32,  2.5],
         [-7.32, -2.5],  [7.32, -2.5],
         [-7.32, -7.32], [-2.5, -7.32], [2.5, -7.32], [7.32, -7.32]
       ];
-      const rebarGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.95, 6);
-      colPositions.forEach(([cx, cz]) => {
-        // 6 أسياخ تسليح لكل عمود
-        const offsets = [[-0.08, -0.08], [0, -0.08], [0.08, -0.08], [-0.08, 0.08], [0, 0.08], [0.08, 0.08]];
-        offsets.forEach(([ox, oz]) => {
+      perimeterColumnCoords.forEach(([cx, cz]) => {
+        rebarOffsets.forEach(([ox, oz]) => {
           const bar = new THREE.Mesh(rebarGeo, mats.rustRebar);
           bar.position.set(cx + ox, totalWallTop + 0.42, cz + oz);
-          bar.rotation.z = (Math.random() - 0.5) * 0.06;
-          bar.rotation.x = (Math.random() - 0.5) * 0.06;
           currentOnlyGroup.add(bar);
         });
       });
 
-      // كشاف إنارة خارجي علوي مثبت على عمود كما في الصور
-      const poleGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.3, 8);
-      const pole = new THREE.Mesh(poleGeo, mats.darkIron);
-      pole.position.set(halfW + 0.08, totalWallTop + 0.35, -0.2);
-      currentOnlyGroup.add(pole);
-      addBox(currentOnlyGroup, 0.18, 0.45, 0.14, halfW + 0.14, totalWallTop + 0.95, -0.2, 'darkIron', false);
+      // =========================================================================
+      // 2. وضع مخطط الشقتين (تقسيم الدور الأول إلى شقتين مستقلتين حول الأعمدة القائمة)
+      //    - بيت الدرج في المدخل الأمامي يفتح على بسطة توزيع تفصل بين الشقتين
+      // =========================================================================
+      const partH = 2.65;
+      const partY = slabY + 0.12 + partH / 2;
+
+      addBox(apartmentsGroup, 7.1, 0.04, 14.4,  3.75, slabY + 0.14, 0, 'aptRightFloor', false);
+      addBox(apartmentsGroup, 7.1, 0.04, 14.4, -3.75, slabY + 0.14, 0, 'aptLeftFloor', false);
+
+      // جدران بئر الدرج في وضع المخطط (ملاصق لواجهة الدرج الأمامية)
+      addBox(apartmentsGroup, 0.25, partH, stairBoxD, -stairBoxW / 2 + 0.125, partY, stairBoxCenterZ, 'partitionWall');
+      addBox(apartmentsGroup, 0.25, partH, stairBoxD,  stairBoxW / 2 - 0.125, partY, stairBoxCenterZ, 'partitionWall');
+
+      // الجدار الفاصل المركزي بين الشقة اليمنى (+X) والشقة اليسرى (-X) من بسطة الدرج Z=3.6 إلى Z=-7.35
+      addBox(apartmentsGroup, 0.25, partH, 10.95, 0, partY, -1.88, 'partitionWall');
+
+      // جدار بسطة التوزيع أمام الدرج (عند Z = 3.6) مع فتحتي أبواب للشقتين يميناً ويساراً
+      addBox(apartmentsGroup, 1.1, partH, 0.22, 0, partY, 3.6, 'partitionWall');
+      addBox(apartmentsGroup, 1.0, 2.1, 0.08,  2.1, slabY + 0.12 + 1.05, 3.6, 'redMetalDoor', false);
+      addBox(apartmentsGroup, 1.0, 2.1, 0.08, -2.1, slabY + 0.12 + 1.05, 3.6, 'redMetalDoor', false);
+
+      // قواطع الشقتين المتماثلة يميناً ويساراً
+      [1, -1].forEach(side => {
+        // 1. صالة المعيشة والاستقبال الأمامية
+        addBox(apartmentsGroup, 3.8, partH, 0.20, side * 5.4, partY, 1.8, 'partitionWall');
+        // 2. المطبخ الجانبي
+        addBox(apartmentsGroup, 0.20, partH, 2.6, side * 3.4, partY, 0.5, 'partitionWall');
+        addBox(apartmentsGroup, 3.9, partH, 0.20, side * 5.4, partY, -0.8, 'partitionWall');
+        // 3. الحمام العام + الحمام الرئيسي
+        addBox(apartmentsGroup, 0.20, partH, 3.0, side * 2.8, partY, -2.3, 'partitionWall');
+        addBox(apartmentsGroup, 2.65, partH, 0.20, side * 1.48, partY, -2.3, 'partitionWall');
+        addBox(apartmentsGroup, 2.65, partH, 0.20, side * 1.48, partY, -3.8, 'partitionWall');
+        // 4. غرفة النوم الثانية
+        addBox(apartmentsGroup, 0.20, partH, 3.2, side * 3.8, partY, -2.4, 'partitionWall');
+        addBox(apartmentsGroup, 3.5, partH, 0.20, side * 5.6, partY, -4.0, 'partitionWall');
+        // 5. غرفة النوم الرئيسية الخلفية
+        addBox(apartmentsGroup, 2.65, partH, 0.20, side * 1.48, partY, -4.8, 'partitionWall');
+      });
+
+      addRoomText('بيت الدرج (المدخل)', 0, slabY + 2.8, 6.0);
+      addRoomText('صالة شقة (1)',  4.5, slabY + 2.8, 4.5);
+      addRoomText('صالة شقة (2)', -4.5, slabY + 2.8, 4.5);
+      addRoomText('مطبخ',  5.3, slabY + 2.8, 0.5);
+      addRoomText('مطبخ', -5.3, slabY + 2.8, 0.5);
+      addRoomText('حمامات',  1.5, slabY + 2.8, -2.3);
+      addRoomText('حمامات', -1.5, slabY + 2.8, -2.3);
+      addRoomText('غرفة نوم 2',  5.5, slabY + 2.8, -2.4);
+      addRoomText('غرفة نوم 2', -5.5, slabY + 2.8, -2.4);
+      addRoomText('غرفة رئيسية',  4.5, slabY + 2.8, -5.7);
+      addRoomText('غرفة رئيسية', -4.5, slabY + 2.8, -5.7);
+
+      apartmentsGroup.visible = false;
 
       // =========================================================================
-      // تفاصيل تصور التشطيب النهائي فقط (Finished Concept): سقف الدور الأول + سترة السطح + كورنيش
+      // 3. وضع التشطيب النهائي: السقف المائل بالقرميد الداكن (Mansard Roof)
       // =========================================================================
-      // 1. سقف الدور الأول الخرساني عند منسوب 7.00م
-      addBox(finishedOnlyGroup, W + 0.16, 0.28, W + 0.16, 0, totalWallTop + 0.14, 0, 'molding');
+      addBox(finishedOnlyGroup, W + 0.5, 0.30, W + 0.5, 0, totalWallTop + 0.15, 0, 'molding');
 
-      // 2. سترة السطح المحيطية (Parapet Wall بارتفاع 0.85م فوق السقف)
-      const paraH = 0.85;
-      const paraY = totalWallTop + 0.28 + paraH / 2;
-      // خلفية وجانبية
-      addBox(finishedOnlyGroup, W, paraH, 0.25, 0, paraY, -halfW + 0.125, 'wall');
-      addBox(finishedOnlyGroup, 0.25, paraH, W - 0.5, -halfW + 0.125, paraY, 0, 'wall');
-      addBox(finishedOnlyGroup, 0.25, paraH, W - 0.5,  halfW - 0.125, paraY, 0, 'wall');
-      // أمامية يمين ويسار برج بيت الدرج
-      addBox(finishedOnlyGroup, (W - towerW) / 2, paraH, 0.25, -(W + towerW) / 4, paraY, halfW - 0.125, 'wall');
-      addBox(finishedOnlyGroup, (W - towerW) / 2, paraH, 0.25,  (W + towerW) / 4, paraY, halfW - 0.125, 'wall');
+      const mansardH = 3.2;
+      const mansardBaseY = totalWallTop + 0.30;
+      const topFlatW = 11.4;
 
-      // 3. غطاء/كوبستة حجرية أعلى السترة (Coping Stone)
-      const capY = totalWallTop + 0.28 + paraH + 0.06;
-      addBox(finishedOnlyGroup, W + 0.14, 0.12, 0.36, 0, capY, -halfW + 0.125, 'molding');
-      addBox(finishedOnlyGroup, 0.36, 0.12, W, -halfW + 0.125, capY, 0, 'molding');
-      addBox(finishedOnlyGroup, 0.36, 0.12, W,  halfW - 0.125, capY, 0, 'molding');
-      addBox(finishedOnlyGroup, (W - towerW) / 2, 0.12, 0.36, -(W + towerW) / 4, capY, halfW - 0.125, 'molding');
-      addBox(finishedOnlyGroup, (W - towerW) / 2, 0.12, 0.36,  (W + towerW) / 4, capY, halfW - 0.125, 'molding');
+      const mansardGeo = new THREE.CylinderGeometry(topFlatW / Math.SQRT2, (W + 0.2) / Math.SQRT2, mansardH, 4, 1);
+      mansardGeo.rotateY(Math.PI / 4);
+      const mansardMesh = new THREE.Mesh(mansardGeo, mats.mansardRoof);
+      mansardMesh.position.set(0, mansardBaseY + mansardH / 2, 0);
+      mansardMesh.castShadow = true;
+      mansardMesh.receiveShadow = true;
+      finishedOnlyGroup.add(mansardMesh);
 
-      // إخفاء عناصر التشطيب مبدئياً لأن البداية على "الوضع الحالي"
+      // الشرفة الوسطى المزدوجة الغاطسة في السقف المائل
+      const loggiaW = 4.6, loggiaH = 2.75, loggiaD = 2.2;
+      const loggiaY = mansardBaseY + loggiaH / 2;
+      addBox(finishedOnlyGroup, loggiaW, 0.24, loggiaD, 0, mansardBaseY + loggiaH, halfW - loggiaD / 2 + 0.15, 'wall');
+      addBox(finishedOnlyGroup, 0.26, loggiaH, loggiaD, -loggiaW / 2 + 0.13, loggiaY, halfW - loggiaD / 2 + 0.15, 'wall');
+      addBox(finishedOnlyGroup, 0.26, loggiaH, loggiaD,  loggiaW / 2 - 0.13, loggiaY, halfW - loggiaD / 2 + 0.15, 'wall');
+      addBox(finishedOnlyGroup, 0.24, loggiaH, loggiaD, 0, loggiaY, halfW - loggiaD / 2 + 0.15, 'wall');
+      addBox(finishedOnlyGroup, loggiaW - 0.4, 0.95, 0.06, 0, mansardBaseY + 0.48, halfW + 0.05, 'darkIron', false);
+      addBox(finishedOnlyGroup, 1.4, 1.9, 0.08, -1.15, mansardBaseY + 1.0, halfW - loggiaD + 0.2, 'modernGlass', false);
+      addBox(finishedOnlyGroup, 1.4, 1.9, 0.08,  1.15, mansardBaseY + 1.0, halfW - loggiaD + 0.2, 'modernGlass', false);
+
+      function addDormerWindow(dx, dz, rotY) {
+        const dGroup = new THREE.Group();
+        dGroup.position.set(dx, mansardBaseY + 1.35, dz);
+        dGroup.rotation.y = rotY;
+        finishedOnlyGroup.add(dGroup);
+
+        const dw = 1.65, dh = 1.75, dd = 1.5;
+        addBox(dGroup, dw, dh, dd, 0, 0, 0, 'molding', false);
+        addBox(dGroup, dw - 0.35, dh - 0.35, 0.08, 0, -0.05, dd / 2 + 0.02, 'modernGlass', false);
+        const pedGeo = new THREE.ConeGeometry(dw * 0.72, 0.75, 4);
+        pedGeo.rotateY(Math.PI / 4);
+        pedGeo.scale(1, 1, 0.85);
+        const ped = new THREE.Mesh(pedGeo, mats.moldingFinished);
+        ped.position.set(0, dh / 2 + 0.35, 0.05);
+        dGroup.add(ped);
+      }
+
+      addDormerWindow(-4.6, halfW - 0.55, 0);
+      addDormerWindow( 4.6, halfW - 0.55, 0);
+      addDormerWindow(-4.6, -halfW + 0.55, Math.PI);
+      addDormerWindow( 4.6, -halfW + 0.55, Math.PI);
+      addDormerWindow( halfW - 0.55, -3.2, Math.PI / 2);
+      addDormerWindow( halfW - 0.55,  3.2, Math.PI / 2);
+      addDormerWindow(-halfW + 0.55, -3.2, -Math.PI / 2);
+      addDormerWindow(-halfW + 0.55,  3.2, -Math.PI / 2);
+
       finishedOnlyGroup.visible = false;
     }
 
-    /**
-     * إعداد البيئة المحيطة (الأرض الرملية والحشائش الجافة والسور البعيد كما في الصور)
-     */
+    function addRoomText(text, x, y, z) {
+      const div = document.createElement('div');
+      div.className = 'room-label';
+      div.textContent = text;
+      document.getElementById('room-labels-container').appendChild(div);
+      roomLabels.push({ element: div, position: new THREE.Vector3(x, y, z) });
+    }
+
     function setupEnvironment() {
-      // أرضية رملية/ترابية واسعة
       const groundCanvas = document.createElement('canvas');
       groundCanvas.width = 512;
       groundCanvas.height = 512;
@@ -743,14 +857,13 @@
       ctx.fillStyle = '#8b7d65';
       ctx.fillRect(0, 0, 512, 512);
 
-      // حصى وتراب وحشائش جافة
       for (let i = 0; i < 16000; i++) {
         const x = Math.random() * 512;
         const y = Math.random() * 512;
         const r = Math.random();
-        if (r < 0.45) ctx.fillStyle = 'rgba(166, 148, 112, 0.35)'; // عشب جاف ذهبي
-        else if (r < 0.75) ctx.fillStyle = 'rgba(92, 85, 72, 0.35)';  // حصى داكن
-        else ctx.fillStyle = 'rgba(74, 102, 56, 0.25)';                // أعشاب خضراء متفرقة
+        if (r < 0.45) ctx.fillStyle = 'rgba(166, 148, 112, 0.35)';
+        else if (r < 0.75) ctx.fillStyle = 'rgba(92, 85, 72, 0.35)';
+        else ctx.fillStyle = 'rgba(74, 102, 56, 0.25)';
         ctx.fillRect(x, y, Math.random() * 4 + 1, Math.random() * 4 + 1);
       }
 
@@ -759,37 +872,21 @@
       groundTex.wrapT = THREE.RepeatWrapping;
       groundTex.repeat.set(18, 18);
 
-      const groundGeo = new THREE.PlaneGeometry(160, 160);
-      const groundMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.96 });
-      const ground = new THREE.Mesh(groundGeo, groundMat);
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 160),
+        new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.96 })
+      );
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
 
-      // شبكة قياس CAD خفيفة على الأرض حول المبنى
       const grid = new THREE.GridHelper(36, 36, 0x38bdf8, 0x475569);
       grid.position.y = 0.01;
       grid.material.transparent = true;
-      grid.material.opacity = 0.25;
+      grid.material.opacity = 0.24;
       scene.add(grid);
-
-      // سور الحوش المحيطي المنخفض في الخلفية (كما يظهر في صور الموقع)
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0x9c9689, roughness: 0.9 });
-      const northWall = new THREE.Mesh(new THREE.BoxGeometry(44, 1.8, 0.3), wallMat);
-      northWall.position.set(0, 0.9, -22);
-      northWall.castShadow = true;
-      northWall.receiveShadow = true;
-      scene.add(northWall);
-
-      const westWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.8, 44), wallMat);
-      westWall.position.set(-22, 0.9, 0);
-      westWall.castShadow = true;
-      scene.add(westWall);
     }
 
-    /**
-     * بناء خطوط الأبعاد الهندسية (15م × 15م × الارتفاع)
-     */
     function buildDimensions() {
       dimensionsGroup = new THREE.Group();
       scene.add(dimensionsGroup);
@@ -797,8 +894,7 @@
 
       function addDim(p1, p2, text, offset = new THREE.Vector3(0, 0.35, 0)) {
         const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
-        const line = new THREE.Line(geo, lineMat);
-        dimensionsGroup.add(line);
+        dimensionsGroup.add(new THREE.Line(geo, lineMat));
 
         const div = document.createElement('div');
         div.className = 'dim-label';
@@ -811,66 +907,76 @@
 
       addDim(new THREE.Vector3(-7.5, 0.15, 8.8), new THREE.Vector3(7.5, 0.15, 8.8), '15.00 m (واجهة الدرج)');
       addDim(new THREE.Vector3(8.8, 0.15, -7.5), new THREE.Vector3(8.8, 0.15, 7.5), '15.00 m (العمق)');
-      addDim(new THREE.Vector3(-7.5, 0.15, -9.2), new THREE.Vector3(7.5, 0.15, -9.2), '15.00 m (واجهة الأعمدة)');
       addDim(new THREE.Vector3(8.2, 0, 7.5), new THREE.Vector3(8.2, 7.0, 7.5), 'H = 7.00 m', new THREE.Vector3(0.85, 0, 0));
     }
 
-    function updateDimensionLabels() {
-      const container = document.getElementById('labels-container');
-      if (!areDimensionsVisible) {
-        container.style.display = 'none';
-        return;
+    function updateLabels() {
+      const dimContainer = document.getElementById('labels-container');
+      dimContainer.style.display = areDimensionsVisible ? 'block' : 'none';
+      if (areDimensionsVisible) {
+        for (const item of dimensionLabels) {
+          const v = item.position.clone().project(camera);
+          if (v.z > 1) item.element.style.display = 'none';
+          else {
+            item.element.style.display = 'block';
+            item.element.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+            item.element.style.top = `${(-(v.y * 0.5) + 0.5) * window.innerHeight}px`;
+          }
+        }
       }
-      container.style.display = 'block';
-      for (const item of dimensionLabels) {
-        const v = item.position.clone().project(camera);
-        if (v.z > 1) {
-          item.element.style.display = 'none';
-        } else {
-          item.element.style.display = 'block';
-          item.element.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
-          item.element.style.top = `${(-(v.y * 0.5) + 0.5) * window.innerHeight}px`;
+
+      const roomContainer = document.getElementById('room-labels-container');
+      const showRooms = (buildingState === 'apartments');
+      roomContainer.style.display = showRooms ? 'block' : 'none';
+      if (showRooms) {
+        for (const item of roomLabels) {
+          const v = item.position.clone().project(camera);
+          if (v.z > 1) item.element.style.display = 'none';
+          else {
+            item.element.style.display = 'block';
+            item.element.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+            item.element.style.top = `${(-(v.y * 0.5) + 0.5) * window.innerHeight}px`;
+          }
         }
       }
     }
 
-    /**
-     * التبديل بين الوضع الحالي (لياسة وعظم) وتصور التشطيب النهائي
-     */
     function setBuildingState(state) {
       buildingState = state;
-      const isCurrent = (state === 'current');
 
-      document.getElementById('state-current').classList.toggle('active', isCurrent);
-      document.getElementById('state-finished').classList.toggle('active', !isCurrent);
+      document.getElementById('state-current').classList.toggle('active', state === 'current');
+      document.getElementById('state-apartments').classList.toggle('active', state === 'apartments');
+      document.getElementById('state-finished').classList.toggle('active', state === 'finished');
 
       const badge = document.getElementById('stage-badge');
       const dot = document.getElementById('status-dot');
-      if (isCurrent) {
-        badge.textContent = 'عظم / لياسة (الوضع الحالي)';
-        badge.className = 'text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-lg font-bold';
+
+      if (state === 'current') {
+        badge.textContent = 'الوضع الحالي للسطح والأشاير';
+        badge.className = 'text-[10.5px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-lg font-bold';
         dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+      } else if (state === 'apartments') {
+        badge.textContent = 'مخطط الشقتين (تقسيم الدور الأول)';
+        badge.className = 'text-[10.5px] bg-sky-500/20 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded-lg font-bold';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse';
       } else {
-        badge.textContent = 'تصور التشطيب النهائي';
-        badge.className = 'text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-lg font-bold';
+        badge.textContent = 'التشطيب النهائي (سقف مانسارد قرميد)';
+        badge.className = 'text-[10.5px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-lg font-bold';
         dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
       }
 
-      currentOnlyGroup.visible = isCurrent;
-      finishedOnlyGroup.visible = !isCurrent;
+      currentOnlyGroup.visible = (state === 'current');
+      apartmentsGroup.visible = (state === 'apartments');
+      finishedOnlyGroup.visible = (state === 'finished');
 
-      // تحديث الخامات وتركيب زجاج نوافذ الدور الأول في وضع التشطيب
       trackedMeshes.forEach(mesh => {
         if (mesh.userData.finishedOnly) {
-          mesh.visible = !isCurrent;
+          mesh.visible = (state === 'finished');
         }
         mesh.material = resolveMaterial(mesh.userData.matRole);
       });
     }
 
-    /**
-     * تغيير زاوية الكاميرا لاستعراض كل واجهة من الواجهات الأربع
-     */
     function setCameraView(view) {
       document.querySelectorAll('[id^="cam-"]').forEach(b => b.classList.remove('active'));
       document.getElementById(`cam-${view}`).classList.add('active');
@@ -880,28 +986,30 @@
 
       switch (view) {
         case 'iso':
-          camera.position.set(19, 13, 21);
-          controls.target.set(0, 3.2, 0);
+          camera.position.set(19, 14, 21);
+          controls.target.set(0, 3.8, 0);
           break;
-        case 'south': // واجهة بيت الدرج (الصورة 1)
-          camera.position.set(0, 4.2, 24);
-          controls.target.set(0, 3.5, 0);
+        case 'roof':
+          setBuildingState('current');
+          camera.position.set(10, 13.5, 12);
+          controls.target.set(0, 4.5, 0);
           break;
-        case 'north': // واجهة الأعمدة (الصورة 3)
-          camera.position.set(0, 4.2, -24);
-          controls.target.set(0, 3.5, 0);
+        case 'plan':
+          setBuildingState('apartments');
+          camera.position.set(0, 25, 3.5);
+          controls.target.set(0, 3.8, 0);
           break;
-        case 'east': // الواجهة الجانبية 1 (الصورة 2)
-          camera.position.set(24, 4.2, 0);
-          controls.target.set(0, 3.5, 0);
+        case 'south':
+          camera.position.set(0, 5.2, 24);
+          controls.target.set(0, 4.2, 0);
           break;
-        case 'west': // الواجهة الجانبية 2 - الخزانات (الصورة 4)
-          camera.position.set(-24, 4.2, 0);
-          controls.target.set(0, 3.5, 0);
+        case 'north':
+          camera.position.set(0, 5.2, -24);
+          controls.target.set(0, 4.2, 0);
           break;
-        case 'top': // مسقط علوي
-          camera.position.set(0, 29, 0.01);
-          controls.target.set(0, 0, 0);
+        case 'west':
+          camera.position.set(-24, 5.2, 0);
+          controls.target.set(0, 4.2, 0);
           break;
       }
       controls.update();
@@ -927,6 +1035,74 @@
       document.getElementById('btn-rotate').classList.toggle('active', controls.autoRotate);
     }
 
+    function toggleNotesDrawer() {
+      const drawer = document.getElementById('notes-drawer');
+      drawer.classList.toggle('hidden');
+      renderNotes();
+    }
+
+    function addNote() {
+      const author = document.getElementById('note-author').value.trim() || 'أحد الإخوة';
+      const section = document.getElementById('note-section').value;
+      const text = document.getElementById('note-text').value.trim();
+      if (!text) return;
+
+      familyNotes.unshift({
+        id: Date.now(),
+        author,
+        section,
+        text
+      });
+      localStorage.setItem('house15_notes', JSON.stringify(familyNotes));
+      document.getElementById('note-text').value = '';
+      renderNotes();
+    }
+
+    function deleteNote(id) {
+      familyNotes = familyNotes.filter(n => n.id !== id);
+      localStorage.setItem('house15_notes', JSON.stringify(familyNotes));
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const list = document.getElementById('notes-list');
+      if (familyNotes.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-400 text-xs py-4 bg-slate-800/40 rounded-xl">لا توجد ملاحظات مسجلة بعد. اكتب ملاحظتك بالأعلى.</div>`;
+        return;
+      }
+      list.innerHTML = familyNotes.map(n => `
+        <div class="bg-slate-800/80 border border-slate-700/70 rounded-xl p-2 text-xs flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="font-bold text-sky-300">${n.author}</span>
+              <span class="text-[10px] bg-slate-700 text-amber-300 px-1.5 py-0.2 rounded">${n.section}</span>
+            </div>
+            <p class="text-slate-200 leading-relaxed">${n.text}</p>
+          </div>
+          <button onclick="deleteNote(${n.id})" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function copyNotesForWhatsApp() {
+      const header = `🏠 *ملاحظات العائلة على مخطط وتصميم المنزل (15م × 15م):*\n\n`;
+      const body = familyNotes.length > 0
+        ? familyNotes.map((n, idx) => `${idx + 1}. *${n.author}* (${n.section}):\n   - ${n.text}`).join('\n\n')
+        : 'لا توجد ملاحظات مسجلة حالياً.';
+
+      const fullText = header + body;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = fullText;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+
+      const toast = document.getElementById('copy-toast');
+      toast.style.opacity = '1';
+      setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+    }
+
     function init() {
       const container = document.getElementById('canvas-container');
 
@@ -935,7 +1111,7 @@
       scene.fog = new THREE.FogExp2(0x9ec0e6, 0.0085);
 
       camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 400);
-      camera.position.set(19, 13, 21);
+      camera.position.set(19, 14, 21);
 
       renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -950,9 +1126,8 @@
       controls.maxPolarAngle = Math.PI / 2 - 0.02;
       controls.minDistance = 4;
       controls.maxDistance = 75;
-      controls.target.set(0, 3.2, 0);
+      controls.target.set(0, 3.8, 0);
 
-      // إضاءة الشمس الواقعية
       const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x78716c, 0.65);
       hemi.position.set(0, 40, 0);
       scene.add(hemi);
@@ -976,6 +1151,7 @@
       setupEnvironment();
       buildHouse();
       buildDimensions();
+      renderNotes();
 
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -987,7 +1163,7 @@
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
-      updateDimensionLabels();
+      updateLabels();
       renderer.render(scene, camera);
     }
 
